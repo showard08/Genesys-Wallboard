@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ride Price Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◉</span>
+      <h1>Ride Price Tracker</h1>
+    </div>
+    <div class="filters" role="group" aria-label="Filters">
+      <label>Region
+        <select id="f-region"></select>
+      </label>
+      <label>Journey
+        <select id="f-journey"></select>
+      </label>
+      <label>Product
+        <select id="f-product"></select>
+      </label>
+      <label>From
+        <input type="date" id="f-from" />
+      </label>
+      <label>To
+        <input type="date" id="f-to" />
+      </label>
+      <div class="quick-range" role="group" aria-label="Quick date range">
+        <button data-range="7">7d</button>
+        <button data-range="14">14d</button>
+        <button data-range="30">30d</button>
+        <button data-range="all">All</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-quote" class="primary">+ Quote</button>
+      <button id="btn-sync" title="Pull quotes from the collector's data file">Sync</button>
+      <button id="btn-manage">Manage</button>
+      <button id="btn-theme" title="Toggle dark mode" aria-label="Toggle dark mode">Theme</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- TOP HALF: details + price ranges -->
+    <section class="pane top" aria-labelledby="details-title">
+      <div class="pane-head">
+        <h2 id="details-title">Journey details</h2>
+        <span id="details-sub" class="muted"></span>
+      </div>
+      <div id="details" class="pane-body"></div>
+    </section>
+
+    <!-- BOTTOM HALF: chart -->
+    <section class="pane bottom" aria-labelledby="chart-title">
+      <div class="pane-head">
+        <h2 id="chart-title">Price patterns</h2>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-chart="heatmap" class="active">Day × time heatmap</button>
+          <button role="tab" data-chart="timeline">Timeline</button>
+          <button role="tab" data-chart="profile">Time-of-day profile</button>
+        </div>
+        <label class="metric">Show
+          <select id="f-metric">
+            <option value="mid">Avg price (mid)</option>
+            <option value="high">Avg high estimate</option>
+            <option value="low">Avg low estimate</option>
+            <option value="surge">Avg surge ×</option>
+          </select>
+        </label>
+      </div>
+      <div class="pane-body chart-wrap">
+        <div id="chart"></div>
+        <div id="legend" class="legend"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- Manage dialog -->
+  <dialog id="dlg-manage" class="wide">
+    <form method="dialog" class="dlg-head">
+      <h2>Manage regions, journeys &amp; settings</h2>
+      <button class="icon" value="close" aria-label="Close">✕</button>
+    </form>
+    <div class="dlg-tabs" role="tablist">
+      <button data-mtab="regions" class="active">Regions &amp; journeys</button>
+      <button data-mtab="settings">Settings &amp; data</button>
+    </div>
+    <div id="m-regions" class="mtab">
+      <div class="two-col">
+        <div>
+          <h3>Regions</h3>
+          <ul id="region-list" class="list"></ul>
+          <form id="region-form" class="stack">
+            <input type="hidden" name="id" />
+            <label>Name <input name="name" required placeholder="e.g. London" /></label>
+            <div class="row">
+              <label>Currency <input name="currency" required value="GBP" maxlength="3" /></label>
+              <label>Time zone <input name="timezone" list="tz-list" required /></label>
+            </div>
+            <datalist id="tz-list"></datalist>
+            <div class="row">
+              <button class="primary" type="submit">Save region</button>
+              <button type="button" id="region-new">New</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h3>Journeys in <span id="j-region-name">—</span></h3>
+          <ul id="journey-list" class="list"></ul>
+          <form id="journey-form" class="stack">
+            <input type="hidden" name="id" />
+            <label>Name <input name="name" required placeholder="e.g. Office → Heathrow T5" /></label>
+            <fieldset>
+              <legend>Pickup</legend>
+              <div class="row">
+                <input name="pAddr" placeholder="Address" required class="grow" />
+                <button type="button" data-geocode="p">Find</button>
+              </div>
+              <div class="row">
+                <label>Lat <input name="pLat" type="number" step="any" required /></label>
+                <label>Lng <input name="pLng" type="number" step="any" required /></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Drop-off</legend>
+              <div class="row">
+                <input name="dAddr" placeholder="Address" required class="grow" />
+                <button type="button" data-geocode="d">Find</button>
+              </div>
+              <div class="row">
+                <label>Lat <input name="dLat" type="number" step="any" required /></label>
+                <label>Lng <input name="dLng" type="number" step="any" required /></label>
+              </div>
+            </fieldset>
+            <div class="row">
+              <button class="primary" type="submit">Save journey</button>
+              <button type="button" id="journey-new">New</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div id="m-settings" class="mtab" hidden>
+      <form id="settings-form" class="stack narrow">
+        <label>Time bucket size
+          <select name="bucketMinutes">
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="180">3 hours</option>
+          </select>
+        </label>
+        <label>Products to track (comma-separated, as the provider names them)
+          <input name="products" placeholder="UberX, Comfort, UberXL" />
+        </label>
+        <label>Collector data URL (JSON written by the collector)
+          <input name="dataUrl" placeholder="data/quotes.json" />
+        </label>
+        <label class="check"><input type="checkbox" name="autoSync" /> Sync from the data URL on page load</label>
+        <button class="primary" type="submit">Save settings</button>
+      </form>
+      <hr />
+      <h3>Data</h3>
+      <div class="row wrap">
+        <button id="btn-export-config">Export config (for collector)</button>
+        <button id="btn-export-all">Export everything</button>
+        <label class="file-btn">Import JSON / CSV<input type="file" id="file-import" accept=".json,.csv" hidden /></label>
+        <button id="btn-demo">Load demo data</button>
+        <button id="btn-clear-quotes" class="danger">Delete all quotes</button>
+      </div>
+      <p class="muted small" id="data-stats"></p>
+    </div>
+  </dialog>
+
+  <!-- Manual quote dialog -->
+  <dialog id="dlg-quote">
+    <form method="dialog" class="dlg-head">
+      <h2>Record a quote</h2>
+      <button class="icon" value="close" aria-label="Close">✕</button>
+    </form>
+    <form id="quote-form" class="stack">
+      <label>Journey <select name="journeyId" required></select></label>
+      <label>Product <input name="product" list="product-list" required /></label>
+      <datalist id="product-list"></datalist>
+      <label>When <input name="ts" type="datetime-local" required /></label>
+      <div class="row">
+        <label>Low <input name="low" type="number" step="0.01" min="0" required /></label>
+        <label>High <input name="high" type="number" step="0.01" min="0" /></label>
+        <label>Surge × <input name="surge" type="number" step="0.1" min="1" value="1" /></label>
+      </div>
+      <p class="muted small">Copy the fare range shown in the app. Leave High blank for a single fixed price.</p>
+      <button class="primary" type="submit">Save quote</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
