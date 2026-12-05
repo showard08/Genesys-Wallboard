@@ -69,13 +69,13 @@ label.check { flex-direction: row; align-items: center; gap: 8px; }
 
 /* Top bar */
 .topbar {
-  display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+  display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
   padding: 12px 20px; background: var(--surface-1); border-bottom: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 8px; align-self: center; }
 .logo { font-size: 20px; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; flex: 1; }
-.filters select { min-width: 130px; }
+.filters select { min-width: 110px; max-width: 200px; }
 .quick-range { display: flex; gap: 2px; }
 .quick-range button { padding: 6px 8px; }
 .actions { display: flex; gap: 6px; }
